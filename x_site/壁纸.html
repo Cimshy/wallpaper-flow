@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>壁纸流 · Wallpaper Flow</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0b10">
+<meta name="application-name" content="壁纸流">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="壁纸流">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png" sizes="32x32">
+<link rel="apple-touch-startup-image" href="icon-512.png">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 :root{
@@ -127,6 +137,14 @@ body{
   background:rgba(10,12,16,.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;
   color:#fff;font-size:14px;letter-spacing:.6px;opacity:0;pointer-events:none;transition:opacity .2s ease}
 .drop.on{opacity:1}
+
+/* 手机窄屏适配 */
+@media (max-width:520px){
+  .topbar{padding:14px 14px 2px}
+  .stage{padding:6px 10px 54px}
+  .deck{max-width:calc(100vw - 20px)}
+  .fabs{bottom:calc(14px + env(safe-area-inset-bottom))}
+}
 .localbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 10px;font-size:11.5px;color:var(--muted)}
 .localbar b{color:rgba(255,255,255,.8);font-weight:500}
 </style>
@@ -142,7 +160,7 @@ body{
   <header class="topbar">
     <div class="brand">
       <div class="logo"><i></i></div>
-      <div class="brand-txt"><b>壁纸流</b><span>WALLPAPER FLOW · V15</span></div>
+      <div class="brand-txt"><b>壁纸流</b><span>WALLPAPER FLOW</span></div>
     </div>
     <div class="top-right">
       <span class="dot" id="dot" title="实时同步"></span>
@@ -158,9 +176,7 @@ body{
 
   <!-- ===== 舞台 ===== -->
   <main class="stage" id="stage">
-    <div class="deck" id="deck">
-      <div class="card skeleton"><span>正在接入图源…</span></div>
-    </div>
+    <div class="deck" id="deck"></div>
   </main>
 
   <!-- ===== 悬浮操作 ===== -->
@@ -1185,40 +1201,45 @@ body{
     }).catch(function () { return false; });
   }
 
+  // 内置图库直接用相对路径，不再复制进 IndexedDB（更快、更稳、离线也能读）
+  function seedItems() {
+    return X_SEED.map(function (p) {
+      var name = String(p).split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+      return {
+        id: 'seed-' + p, source: '图库', tag: '图库',
+        title: name, author: '壁纸流',
+        src: p, thumb: p, full: p, w: 0, h: 0
+      };
+    });
+  }
+
   function boot() {
     var restored = restore();
+    state.items = seedItems();
+    state.index = Math.min(Math.max(state.index || 0, 0), Math.max(state.items.length - 1, 0));
     renderDeck();
+    if (!restored) recordHistory();
 
-    // 先把本地导入的图挂到流最前面
-    seedX().then(function () { return loadLocal(); }).then(function (locals) {
+    // 本地导入的图排在流最前面
+    loadLocal().then(function (locals) {
       if (locals.length) applyLocals(locals, 'keep');
     });
 
-    if (restored) {
-      loadMore().then(function (n) { if (n > 0) save(); });
-    } else {
-      loadMore().then(function () { return loadMore(); }).then(function () {
-        state.index = 0;
-        recordHistory();
-        renderDeck();
-        save();
-      });
+    // 图库为空时才去联网兜底
+    if (!state.items.length) {
+      loadMore().then(function () { renderDeck(); });
     }
-
-    // 实时补充：每 2 分钟抓一批混排
-    setInterval(function () {
-      if (document.hidden) return;
-      loadMore().then(function (n) {
-        if (n > 0) {
-          document.getElementById('libCount').textContent = String(state.items.length);
-          save();
-          toast('新增 ' + n + ' 张壁纸');
-        }
-      });
-    }, 120000);
+    save();
   }
 
   boot();
+
+  // PWA：注册 Service Worker，装到桌面后可离线打开
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 })();
 </script>
 </body>

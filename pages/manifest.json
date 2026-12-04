@@ -1,0 +1,21 @@
+{
+  "name": "壁纸流",
+  "short_name": "壁纸流",
+  "description": "极简卡片式壁纸流，左右滑动切换，配色跟随壁纸主色。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "id": "https://cimshy.github.io/wallpaper-flow/",
+  "start_url": "https://cimshy.github.io/wallpaper-flow/index.html",
+  "scope": "https://cimshy.github.io/wallpaper-flow/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0b0b10",
+  "theme_color": "#0b0b10",
+  "categories": ["photo", "lifestyle", "utilities"],
+  "icons": [
+    { "src": "https://cimshy.github.io/wallpaper-flow/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://cimshy.github.io/wallpaper-flow/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "https://cimshy.github.io/wallpaper-flow/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

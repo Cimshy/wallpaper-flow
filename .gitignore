@@ -1,9 +1,19 @@
-__pycache__/
-*.pyc
+# 打包中间产物
+app/build_tmp/
+app/dist/*.exe
+
+# Pages 站点里的图片与站点副本（图源统一放 x_site/pics，由 gh-pages 分支承载）
+pages/pics/
+pages/index.html
+pages/壁纸.html
+pages/icon-192.png
+pages/icon-512.png
+pages/apple-touch-icon.png
+pages/favicon.png
+
+# 抓图原始素材
 x_wallpapers/raw/
-x_wallpapers/seen_portraits.txt
-x_wallpapers/seen_anime.txt
-x_wallpapers/wallpapers/
-*.log
+
+# 系统
 Thumbs.db
-desktop.ini
+.DS_Store

@@ -6,7 +6,10 @@
 
 ## 在线地址
 
-https://4mmjhrmx836fk.doubao.link/app/app_17k8jnv30ps
+- 手机版（可装到桌面，PWA）：https://cimshy.github.io/wallpaper-flow/
+- 网页版：https://4mmjhrmx836fk.doubao.link/app/app_17k8jnv30ps
+
+手机端是 PWA，装到桌面后图标启动、全屏无地址栏、可离线。安卓用 Chrome 菜单「安装应用」，iOS 用 Safari「添加到主屏幕」，详见 [手机安装说明.md](./手机安装说明.md)。
 
 ## 功能
 
@@ -21,7 +24,9 @@ https://4mmjhrmx836fk.doubao.link/app/app_17k8jnv30ps
 
 ```
 壁纸.html              主页面（单文件，含全部样式与逻辑）
-x_site/                发布目录：壁纸.html 副本 + pics/ 图片素材
+x_site/                发布目录：壁纸.html 副本 + pics/ 图片素材 + PWA 清单与 Service Worker
+pages/                 GitHub Pages 站点源（index.html + 绝对路径 manifest + sw.js + pics）
+手机安装说明.md        安卓 / iOS 装到桌面的步骤
 x_wallpapers/          抓图与整理脚本
   anime_fetch.py       动漫图源抓取（Konachan / Yande.re / Safebooru 公开接口）
   anime_clean.py       白底立绘二次筛选
@@ -71,3 +76,19 @@ versions/              各版本快照，只增不删
 - 关闭窗口即退出，端口随进程释放
 
 已知限制：依赖系统装好的 Edge 或 Chrome（Windows 10/11 默认自带 Edge），没有自带内核。
+
+## 手机版（PWA）
+
+`pages/` 就是整站，推上去即可更新：起草一个只含站点文件的提交，推到 `gh-pages` 分支，GitHub Pages 会自动重建。
+
+```powershell
+git subtree push --prefix pages origin gh-pages   # 或用临时目录 init 后 push -f
+```
+
+三个关键点，缺一个就装不上：
+
+- manifest 里 `id` / `start_url` / `scope` / 图标必须写站点自己的绝对地址
+- Service Worker 脚本必须同源直出，**不能经过任何重定向**（CDN 重定向会让注册被浏览器拒绝）
+- 入口文件叫 `index.html`，`sw.js` 的 SHELL 列表同步包含它
+
+doubao.link 那套托管会重定向静态资源，所以只保留了网页版，安装能力只在 GitHub Pages 上生效。

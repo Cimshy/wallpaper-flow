@@ -1,0 +1,21 @@
+{
+  "name": "壁纸流",
+  "short_name": "壁纸流",
+  "description": "极简卡片式壁纸流，左右滑动切换，配色跟随壁纸主色。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./壁纸.html",
+  "scope": "./",
+  "id": "/app/app_17k8jnv30ps/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0b0b10",
+  "theme_color": "#0b0b10",
+  "categories": ["photo", "lifestyle", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
