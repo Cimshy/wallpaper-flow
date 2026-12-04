@@ -55,3 +55,19 @@ versions/              各版本快照，只增不删
 代码与文档采用 MIT。
 
 `x_site/pics/` 下的图片素材不在许可证覆盖范围内，版权归各自原作者所有，仓库中仅作个人使用与功能演示。
+
+## 桌面版（exe）
+
+```powershell
+./打包.ps1            # 生成 app\dist\壁纸流.exe
+```
+
+双击即可运行：程序内置一个只监听 `127.0.0.1` 的静态服务，再用 Edge / Chrome 的 App 模式窗口打开，没有地址栏和标签页，看起来就是一个独立应用。
+
+- 素材（`x_site\pics`）整包打进 exe，不依赖外部文件
+- 浏览器找不到时自动降级用系统默认浏览器打开
+- 运行日志：`%LOCALAPPDATA%\BiZhiLiu\launcher.log`
+- 浏览器配置独立在 `%LOCALAPPDATA%\BiZhiLiu\profile`，不会污染你日常的 Edge
+- 关闭窗口即退出，端口随进程释放
+
+已知限制：依赖系统装好的 Edge 或 Chrome（Windows 10/11 默认自带 Edge），没有自带内核。

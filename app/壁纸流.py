@@ -1,0 +1,148 @@
+# -*- coding: utf-8 -*-
+"""壁纸流 桌面版启动器
+内置一个只监听 127.0.0.1 的静态服务，再用 Edge/Chrome 的 App 模式窗口打开，
+没有地址栏、没有标签页，双击就是一个独立应用。
+"""
+import os, sys, socket, threading, subprocess, time, tempfile, urllib.request, urllib.parse
+from datetime import datetime
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+
+LOG_DIR = os.path.join(os.environ.get('LOCALAPPDATA', tempfile.gettempdir()), 'BiZhiLiu')
+LOG = os.path.join(LOG_DIR, 'launcher.log')
+
+
+def log(msg):
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(LOG, 'a', encoding='utf-8') as f:
+            f.write('[%s] %s\n' % (datetime.now().strftime('%Y-%m-%d %H:%M:%S'), msg))
+    except Exception:
+        pass
+
+
+def base_dir():
+    return getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+
+
+def site_dir():
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [
+        os.path.join(base_dir(), 'site'),
+        os.path.join(base_dir(), 'x_site'),
+        os.path.join(here, '..', 'x_site'),
+        here,
+    ]
+    for c in cands:
+        c = os.path.abspath(c)
+        if os.path.isfile(os.path.join(c, '壁纸.html')):
+            return c
+    for c in cands:
+        c = os.path.abspath(c)
+        if os.path.isdir(c):
+            return c
+    return here
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def find_browser():
+    cands = [
+        r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+        r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+        os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe'),
+        r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+        r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+        os.path.expandvars(r'%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe'),
+    ]
+    for c in cands:
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def wait_ready(url, timeout=10):
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen(url, timeout=1) as r:
+                if r.status == 200:
+                    return True
+        except Exception:
+            time.sleep(0.15)
+    return False
+
+
+def main():
+    try:
+        root = site_dir()
+        entry = '壁纸.html'
+        if not os.path.isfile(os.path.join(root, entry)):
+            entry = 'index.html'
+        log('root=%s entry=%s frozen=%s' % (root, entry, getattr(sys, 'frozen', False)))
+
+        port = free_port()
+        handler = lambda *a, **kw: QuietHandler(*a, directory=root, **kw)
+        httpd = ThreadingHTTPServer(('127.0.0.1', port), handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+
+        url = 'http://127.0.0.1:%d/%s' % (port, urllib.parse.quote(entry))
+        if not wait_ready(url):
+            log('server not ready: %s' % url)
+        else:
+            log('server ready: %s' % url)
+
+        browser = find_browser()
+        log('browser=%s' % browser)
+
+        if not browser:
+            import webbrowser
+            webbrowser.open(url)
+            time.sleep(3600 * 6)
+            return
+
+        profile = os.path.join(LOG_DIR, 'profile')
+        os.makedirs(profile, exist_ok=True)
+
+        args = [
+            browser,
+            '--app=' + url,
+            '--window-size=460,900',
+            '--window-position=120,60',
+            '--user-data-dir=' + profile,
+            '--no-first-run',
+            '--no-default-browser-check',
+            '--disable-features=Translate,PrivacySandboxSettings4',
+            '--disable-sync',
+        ]
+        log('launch: %s' % ' '.join(args))
+        proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log('pid=%s' % proc.pid)
+        try:
+            proc.wait()
+            log('browser exited code=%s' % proc.returncode)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            httpd.shutdown()
+    except Exception:
+        import traceback
+        log('FATAL\n' + traceback.format_exc())
+
+
+if __name__ == '__main__':
+    main()
