@@ -1,5 +1,5 @@
 /* 壁纸流 Service Worker：外壳优先本地缓存，图片按需缓存（限量），离线也能翻已看过的卡 */
-var VER = 'bzl-v2';
+var VER = 'bzl-v3';
 var SHELL = ['./index.html', './壁纸.html', './manifest.json', './icon-192.png', './icon-512.png',
              './apple-touch-icon.png', './favicon.png'];
 var PICS_CACHE = VER + '-pics';
@@ -47,6 +47,25 @@ self.addEventListener('fetch', function (e) {
           });
         });
       }).catch(function () { return fetch(req); })
+    );
+    return;
+  }
+
+  // 页面本体走网络优先：图库每天更新，绝不能让旧外壳把人锁死在旧版
+  var isPage = req.mode === 'navigate' || /\.(html|webmanifest)$/i.test(url.pathname) || url.pathname.endsWith('/');
+  if (isPage) {
+    e.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(VER).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (r) {
+          return r || caches.match('./index.html') || caches.match('./壁纸.html');
+        });
+      })
     );
     return;
   }

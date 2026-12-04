@@ -129,7 +129,13 @@ def main():
     print("候选 %d 条，目标 %d 张" % (len(cand), n_want))
 
     stamp = date.today().strftime("%Y%m%d")
-    added, idx = [], 0
+    # 从当日已有最大序号继续编号，避免同日多次运行互相覆盖
+    start_idx = 0
+    for fn in os.listdir(PICS):
+        mm = re.match(r'^an-%s-(\d+)\.jpg$' % stamp, fn)
+        if mm:
+            start_idx = max(start_idx, int(mm.group(1)))
+    added, idx = [], start_idx
     for src, url, tg, w, h, pid in cand:
         if len(added) >= n_want:
             break
