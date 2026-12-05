@@ -133,6 +133,9 @@ safebooru:7034722
 safebooru:7037234
 safebooru:7053265
 safebooru:7053920
+safebooru:7095119
+safebooru:7097776
+safebooru:7098407
 safebooru:7123829
 safebooru:7128151
 safebooru:7129181

@@ -1215,21 +1215,48 @@ body{
 
   function boot() {
     var restored = restore();
-    state.items = seedItems();
-    state.index = Math.min(Math.max(state.index || 0, 0), Math.max(state.items.length - 1, 0));
-    renderDeck();
-    if (!restored) recordHistory();
+    var seedArr = seedItems();
 
-    // 本地导入的图排在流最前面
-    loadLocal().then(function (locals) {
-      if (locals.length) applyLocals(locals, 'keep');
-    });
+    function go(items) {
+      state.items = items;
+      state.index = Math.min(Math.max(state.index || 0, 0), Math.max(state.items.length - 1, 0));
+      renderDeck();
+      if (!restored) recordHistory();
 
-    // 图库为空时才去联网兜底
-    if (!state.items.length) {
-      loadMore().then(function () { renderDeck(); });
+      // 本地导入的图排在流最前面
+      loadLocal().then(function (locals) {
+        if (locals.length) applyLocals(locals, 'keep');
+      });
+
+      // 图库为空时才去联网兜底
+      if (!state.items.length) {
+        loadMore().then(function () { renderDeck(); });
+      }
+      save();
     }
-    save();
+
+    // 桌面版会暴露本地图库（D 盘），拿到就以本地全库为准；线上没有这个接口，自然回落
+    var libReq = fetch('api/library', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+    var timeout = new Promise(function (res) { setTimeout(function () { res(null); }, 1200); });
+
+    Promise.race([libReq, timeout]).then(function (lib) {
+      if (!lib || !lib.items || !lib.items.length) { go(seedArr); return; }
+      var seen = {};
+      var locals = lib.items.map(function (p) {
+        var file = String(p).split('/').pop();
+        var name = file.replace(/\.[a-z0-9]+$/i, '');
+        seen[file] = 1;
+        return {
+          id: 'lib-' + p, source: '本地库', tag: '本地库',
+          title: name, author: '壁纸流',
+          src: p, thumb: p, full: p, w: 0, h: 0
+        };
+      });
+      var rest = seedArr.filter(function (it) { return !seen[it.src.split('/').pop()]; });
+      go(locals.concat(rest));
+    });
   }
 
   boot();

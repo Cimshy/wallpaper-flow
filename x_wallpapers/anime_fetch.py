@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""动漫/漫剧美女壁纸抓取：Konachan + Yande.re + Safebooru（全部 rating:safe / 全年龄）
+r"""动漫/漫剧美女壁纸抓取：Konachan + Yande.re + Safebooru（全部 rating:safe / 全年龄）
 用法: python anime_fetch.py [张数]
-输出: ../x_site/pics/an-YYYYMMDD-NNN.jpg ，并把文件名追加进 ../壁纸.html 的 X_SEED
+输出: D:\壁纸流图库\pics\an-YYYYMMDD-NNN.jpg（本地图库，不进程序包）
+      本地库不存在时回落到 ../x_site/pics
 """
 import io, json, os, re, sys, time, hashlib, random, urllib.parse, urllib.request
 from datetime import date
@@ -12,7 +13,9 @@ except ImportError:
     Image = None
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-PICS = os.path.abspath(os.path.join(BASE, '..', 'x_site', 'pics'))
+LIB = os.environ.get('BZL_LIB') or r'D:\壁纸流图库\pics'
+PICS = LIB if os.path.isdir(LIB) or os.path.isdir(os.path.dirname(LIB)) else \
+    os.path.abspath(os.path.join(BASE, '..', 'x_site', 'pics'))
 HTML = os.path.abspath(os.path.join(BASE, '..', '壁纸.html'))
 SEEN = os.path.join(BASE, 'seen_anime.txt')
 PROXY = {"http": 'http://127.0.0.1:7897', "https": 'http://127.0.0.1:7897'}
@@ -167,6 +170,11 @@ def main():
 
     if not added:
         print("没有新增")
+        return
+
+    # 图片进了本地图库（D 盘）时页面运行时会自己扫描，不需要写进页面，包体才不会膨胀
+    if os.path.abspath(PICS) != os.path.abspath(os.path.join(BASE, '..', 'x_site', 'pics')):
+        print("新增 %d 张，已存入本地图库 %s（未写入 X_SEED，页面运行时自动读取）" % (len(added), PICS))
         return
 
     html = open(HTML, encoding='utf-8').read()

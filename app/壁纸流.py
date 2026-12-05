@@ -10,6 +10,9 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 LOG_DIR = os.path.join(os.environ.get('LOCALAPPDATA', tempfile.gettempdir()), 'BiZhiLiu')
 LOG = os.path.join(LOG_DIR, 'launcher.log')
 
+# 本地图库：新抓的壁纸都存这里，程序包不再随图库变大
+LIB_DIR = os.environ.get('BZL_LIB') or r'D:\壁纸流图库\pics'
+
 
 def log(msg):
     try:
@@ -50,6 +53,40 @@ class QuietHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
         super().end_headers()
+
+    # /pics/<name>：优先本地图库 D:\壁纸流图库\pics，找不到再回落到包内的 site/pics
+    def translate_path(self, path):
+        raw = urllib.parse.unquote(path.split('?', 1)[0])
+        if raw.startswith('/pics/'):
+            name = os.path.basename(raw)
+            local = os.path.join(LIB_DIR, name)
+            if os.path.isfile(local):
+                return local
+        return super().translate_path(path)
+
+    def do_GET(self):
+        if self.path.split('?', 1)[0] in ('/api/library', '/api/library.json'):
+            self.send_library()
+            return
+        super().do_GET()
+
+    def send_library(self):
+        import json
+        names = []
+        try:
+            for fn in os.listdir(LIB_DIR):
+                if fn.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
+                    names.append('pics/' + fn)
+        except Exception:
+            pass
+        names.sort(reverse=True)
+        body = json.dumps({'dir': LIB_DIR, 'count': len(names), 'items': names},
+                          ensure_ascii=False).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def free_port():

@@ -35,6 +35,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf('/api/') === 0) return;
 
   if (/\/pics\/.+\.(jpg|jpeg|png|webp)$/i.test(url.pathname)) {
     e.respondWith(
