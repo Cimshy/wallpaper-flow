@@ -72,14 +72,20 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
     def send_library(self):
         import json
-        names = []
+        rows = []
         try:
             for fn in os.listdir(LIB_DIR):
                 if fn.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
-                    names.append('pics/' + fn)
+                    try:
+                        mt = os.path.getmtime(os.path.join(LIB_DIR, fn))
+                    except Exception:
+                        mt = 0
+                    rows.append((mt, fn))
         except Exception:
             pass
-        names.sort(reverse=True)
+        # 最新入库的排最前，打开就是今天新抓的图
+        rows.sort(reverse=True)
+        names = ['pics/' + fn for _, fn in rows]
         body = json.dumps({'dir': LIB_DIR, 'count': len(names), 'items': names},
                           ensure_ascii=False).encode('utf-8')
         self.send_response(200)

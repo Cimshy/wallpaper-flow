@@ -5,7 +5,9 @@ import os, sys, json, re
 from PIL import Image
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-PICS = os.path.abspath(os.path.join(BASE, '..', 'x_site', 'pics'))
+LIB = os.environ.get('BZL_LIB') or r'D:\壁纸流图库\pics'
+PICS = LIB if os.path.isdir(LIB) or os.path.isdir(os.path.dirname(LIB)) else \
+    os.path.abspath(os.path.join(BASE, '..', 'x_site', 'pics'))
 HTML = os.path.abspath(os.path.join(BASE, '..', '壁纸.html'))
 
 
@@ -41,6 +43,10 @@ def main():
             print("  - %s 白底 %.0f%%" % (f, r * 100))
     if not removed:
         print("无需清理")
+        return
+    # 本地图库模式下页面运行时扫目录，不需要改 X_SEED
+    if os.path.abspath(PICS) != os.path.abspath(os.path.join(BASE, '..', 'x_site', 'pics')):
+        print("删除 %d 张（本地图库，无需改 X_SEED）" % len(removed))
         return
     html = open(HTML, encoding='utf-8').read()
     m = re.search(r'var X_SEED = (\[.*?\]);', html, re.S)
