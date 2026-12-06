@@ -12,6 +12,7 @@ LOG = os.path.join(LOG_DIR, 'launcher.log')
 
 # 本地图库：新抓的壁纸都存这里，程序包不再随图库变大
 LIB_DIR = os.environ.get('BZL_LIB') or r'D:\壁纸流图库\pics'
+LAST_HIT = time.time()
 
 
 def log(msg):
@@ -65,6 +66,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def do_GET(self):
+        global LAST_HIT
+        LAST_HIT = time.time()
         if self.path.split('?', 1)[0] in ('/api/library', '/api/library.json'):
             self.send_library()
             return
@@ -175,9 +178,16 @@ def main():
         log('launch: %s' % ' '.join(args))
         proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         log('pid=%s' % proc.pid)
+        t0 = time.time()
         try:
             proc.wait()
-            log('browser exited code=%s' % proc.returncode)
+            el = time.time() - t0
+            log('browser exited code=%s after %.1fs' % (proc.returncode, el))
+            if el < 5:
+                # 已有 Edge 实例接管了这次 --app 请求，本进程立即退出会让页面变白
+                log('delegated to running edge, keep serving')
+                while time.time() - LAST_HIT < 1800:
+                    time.sleep(20)
         except KeyboardInterrupt:
             pass
         finally:
