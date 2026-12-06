@@ -38,7 +38,16 @@ QUERIES = [
 BLOCK = ("guro", "gore", "comic", "multiple_views", "chibi", "sketch", "monochrome",
          "greyscale", "sketchbook", "censored", "text", "watermark", "lowres",
          "white_background", "simple_background", "transparent_background",
-         "grey_background", "no_humans", "back", "from_behind", "silhouette")
+         "grey_background", "no_humans", "back", "from_behind", "silhouette",
+         # 男性/非女性主体
+         "1boy", "2boys", "multiple_boys", "male_focus", "yaoi", "bara",
+         # 幼态/儿童向，一律不要
+         "loli", "child", "kids", "toddler", "kindergarten", "elementary_school",
+         # 截图、设定集、版式类
+         "screenshot", "software", "ui", "interface", "photoshop", "sai",
+         "commission", "artist_name", "logo", "signature", "dated", "border",
+         "letterboxed", "split_screen", "panels", "character_sheet", "reference_sheet",
+         "cosplay", "photo", "realistic")
 
 
 def http_get(url, timeout=30):
