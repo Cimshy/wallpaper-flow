@@ -2,7 +2,17 @@
 """筛掉背景纯白/纯色、主体像立绘的白底图：统计边框像素接近白的比例，>35% 就删。
 用法: python anime_clean.py [目录前缀]"""
 import os, sys, json, re
-from PIL import Image
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+    for _cand in (r"C:\Users\29674\AppData\Local\Programs\Python\Python311\python.exe",
+                  r"C:\Users\29674\AppData\Local\Programs\Python\Python312\python.exe",
+                  r"C:\Python313\python.exe"):
+        if os.path.isfile(_cand):
+            os.execv(_cand, [_cand, os.path.abspath(__file__)] + sys.argv[1:])
+    raise SystemExit('缺少 Pillow，且找不到可用的本机 python')
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.environ.get('BZL_LIB') or r'D:\壁纸流图库\pics'

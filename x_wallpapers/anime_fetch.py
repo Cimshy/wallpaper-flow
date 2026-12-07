@@ -12,6 +12,16 @@ try:
 except ImportError:
     Image = None
 
+# 沙箱自带的 python 没有 PIL，抓到原图会不压缩直接落盘（单张能到几 MB）。
+# 一旦发现 PIL 缺失，直接把进程交给本机装了 Pillow 的 python 重新执行自己。
+if Image is None:
+    for _cand in (r"C:\Users\29674\AppData\Local\Programs\Python\Python311\python.exe",
+                  r"C:\Users\29674\AppData\Local\Programs\Python\Python312\python.exe",
+                  r"C:\Python313\python.exe"):
+        if os.path.isfile(_cand):
+            print('PIL 缺失，用 %s 重新执行' % _cand)
+            os.execv(_cand, [_cand, os.path.abspath(__file__)] + sys.argv[1:])
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.environ.get('BZL_LIB') or r'D:\壁纸流图库\pics'
 PICS = LIB if os.path.isdir(LIB) or os.path.isdir(os.path.dirname(LIB)) else \
